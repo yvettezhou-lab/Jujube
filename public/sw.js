@@ -1,4 +1,4 @@
-const CACHE = 'jujube-v3';
+const CACHE = 'jujube-v4';
 
 const CORE = [
   '/',
@@ -102,4 +102,10 @@ self.addEventListener('notificationclick', event => {
       return clients.openWindow('/');
     })
   );
+});
+
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
