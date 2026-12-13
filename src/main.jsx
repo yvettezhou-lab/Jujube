@@ -18,7 +18,30 @@ function save(s){localStorage.setItem(KEY,JSON.stringify(s))}
 function App(){
  const [state,setState]=useState(load); const [tab,setTab]=useState('today'); const [modal,setModal]=useState(null); const notify=state.settings?.notify!==false;
  useEffect(()=>save(state),[state]);
- useEffect(()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});},[]);
+ useEffect(()=>{
+   if(!('serviceWorker' in navigator))return;
+   let refreshing=false;
+   const onControllerChange=()=>{
+     if(refreshing)return;
+     refreshing=true;
+     window.location.reload();
+   };
+   navigator.serviceWorker.addEventListener('controllerchange',onControllerChange);
+   navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(reg=>{
+     reg.update().catch(()=>{});
+     if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});
+     reg.addEventListener('updatefound',()=>{
+       const worker=reg.installing;
+       if(!worker)return;
+       worker.addEventListener('statechange',()=>{
+         if(worker.state==='installed'&&navigator.serviceWorker.controller){
+           worker.postMessage({type:'SKIP_WAITING'});
+         }
+       });
+     });
+   }).catch(()=>{});
+   return()=>navigator.serviceWorker.removeEventListener('controllerchange',onControllerChange);
+ },[]);
  const active=state.active;
  const completed=active?.completed?.length||0;
  const progress=Math.round(completed/49*100);
